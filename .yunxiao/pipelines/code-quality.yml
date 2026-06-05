@@ -1,0 +1,52 @@
+version: '1.0'
+name: 代码质量检查
+triggers:
+  push:
+    branches:
+      - 'feat/*'
+      - 'fix/*'
+
+stages:
+  - name: 环境准备
+    steps:
+      - name: 安装 pnpm
+        run: |
+          npm install -g pnpm@latest
+          pnpm --version
+
+      - name: 安装依赖
+        run: |
+          pnpm install --frozen-lockfile
+        cache:
+          key: pnpm-{{ hashFiles('pnpm-lock.yaml') }}
+          paths:
+            - node_modules
+            - apps/*/node_modules
+            - packages/*/node_modules
+
+  - name: 代码检查
+    steps:
+      - name: TypeScript 类型检查
+        run: pnpm typecheck
+        continueOnError: false
+
+      - name: ESLint 检查
+        run: pnpm lint
+        continueOnError: false
+
+      - name: 代码格式检查
+        run: pnpm prettier --check "**/*.{ts,tsx,json,md}"
+        continueOnError: false
+
+  - name: 单元测试
+    steps:
+      - name: 运行单测
+        run: pnpm test
+        env:
+          CI: 'true'
+
+notifications:
+  onFailure:
+    - type: dingtalk
+      webhook: ${DINGTALK_WEBHOOK}
+      message: "⚠ 代码质量检查失败\n分支：${BRANCH}\n提交：${COMMIT_MSG}\n操作人：${AUTHOR}"

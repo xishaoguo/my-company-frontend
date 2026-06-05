@@ -1,0 +1,83 @@
+version: '1.0'
+name: 生产环境部署
+triggers:
+  push:
+    branches:
+      - main
+
+# 生产部署需要人工审批
+approval:
+  enabled: true
+  approvers:
+    - ${TECH_LEAD}
+  timeout: 60
+
+environment:
+  variables:
+    - NODE_ENV: production
+
+stages:
+  - name: 安装 & 构建
+    steps:
+      - name: 安装依赖
+        run: |
+          npm install -g pnpm@latest
+          pnpm install --frozen-lockfile
+
+      - name: 生产构建
+        run: pnpm build
+        env:
+          VITE_API_BASE_URL: ${PROD_API_URL}
+          VITE_ENV: production
+          NODE_ENV: production
+
+  - name: 全量测试（生产前置）
+    steps:
+      - name: 单元测试
+        run: pnpm test
+
+  - name: 打 Tag & 发布
+    steps:
+      - name: 创建 Release Tag
+        run: |
+          git tag -a "v${BUILD_NUMBER}" -m "Release v${BUILD_NUMBER}"
+          git push origin "v${BUILD_NUMBER}"
+
+  - name: Docker 构建 & 推送（生产镜像）
+    steps:
+      - name: 构建生产镜像
+        run: |
+          docker build \
+            -t registry.cn-hangzhou.aliyuncs.com/${REGISTRY_NAMESPACE}/fe-admin:${BUILD_NUMBER} \
+            -t registry.cn-hangzhou.aliyuncs.com/${REGISTRY_NAMESPACE}/fe-admin:latest \
+            -f apps/admin/Dockerfile .
+
+      - name: 推送镜像
+        run: |
+          docker login registry.cn-hangzhou.aliyuncs.com -u ${REGISTRY_USER} -p ${REGISTRY_PASSWORD}
+          docker push registry.cn-hangzhou.aliyuncs.com/${REGISTRY_NAMESPACE}/fe-admin:${BUILD_NUMBER}
+          docker push registry.cn-hangzhou.aliyuncs.com/${REGISTRY_NAMESPACE}/fe-admin:latest
+
+  - name: 灰度发布（可选）
+    steps:
+      - name: 灰度 10% 流量
+        run: echo "灰度发布 10% 流量..."
+
+      - name: 等待观察（5分钟）
+        run: sleep 300
+
+      - name: 全量发布
+        run: echo "全量发布..."
+
+  - name: 清除 CDN 缓存
+    steps:
+      - name: 刷新 CDN
+        run: echo "刷新生产 CDN 缓存..."
+
+notifications:
+  onSuccess:
+    - type: dingtalk
+      message: "🎉 生产环境发布成功！\n版本：v${BUILD_NUMBER}\n发布人：${AUTHOR}\n时间：${BUILD_TIME}"
+  onFailure:
+    - type: dingtalk
+      message: "🚨 生产环境发布失败！\n版本：v${BUILD_NUMBER}\n请立即检查！"

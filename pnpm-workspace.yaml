@@ -1,0 +1,8 @@
+packages:
+  - 'apps/*'
+  - 'packages/*'
+allowBuilds:
+  '@swc/core': true
+  '@tarojs/binding': true
+  '@tarojs/cli': true
+  esbuild: true

@@ -1,0 +1,23 @@
+{
+  "name": "miniprogram",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "taro build --type weapp --watch",
+    "build": "taro build --type weapp",
+    "lint": "eslint src --ext ts,tsx",
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "@erxiao/types": "workspace:*",
+    "@erxiao/utils": "workspace:*",
+    "@tarojs/taro": "^3.6.0",
+    "@tarojs/react": "^3.6.0",
+    "react": "^18.0.0"
+  },
+  "devDependencies": {
+    "@erxiao/config": "workspace:*",
+    "@tarojs/cli": "^3.6.0"
+  }
+}

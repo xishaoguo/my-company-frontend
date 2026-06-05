@@ -1,0 +1,25 @@
+{
+  "name": "saas",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "lint": "eslint src --ext ts,tsx",
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "@erxiao/ui": "workspace:*",
+    "@erxiao/hooks": "workspace:*",
+    "@erxiao/utils": "workspace:*",
+    "@erxiao/types": "workspace:*",
+    "@erxiao/request": "workspace:*",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0"
+  },
+  "devDependencies": {
+    "@erxiao/config": "workspace:*"
+  }
+}

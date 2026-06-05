@@ -1,0 +1,137 @@
+# ============================================================
+# 团队前端开发规范 - Cursor AI 配置
+# 适用项目：To B（管理后台/SaaS）+ To C（小程序/H5/App）
+# 维护人：前端负责人
+# 更新时间：2024
+# ============================================================
+
+# ── 基础原则 ──────────────────────────────────────────────
+- 所有代码使用 TypeScript，严禁使用 any，用 unknown + 类型收窄代替
+- 使用函数式组件 + React Hooks，禁止使用 Class 组件
+- 所有注释、变量命名说明、TODO 使用中文
+- 代码逻辑注释写"为什么"，而不是"是什么"
+- 每个文件职责单一，超过 300 行考虑拆分
+
+# ── 命名规范 ──────────────────────────────────────────────
+- 组件文件：PascalCase，如 UserCard.tsx
+- 普通文件：camelCase，如 useUserInfo.ts
+- 常量文件：UPPER_SNAKE_CASE，如 API_BASE_URL
+- 类型/接口：PascalCase + 语义后缀，如 UserInfo、ApiResponse<T>
+- 自定义 Hook：use 前缀，如 useUserInfo、useTableData
+- 工具函数：动词开头，如 formatDate、parseAmount
+- 事件处理函数：handle 前缀，如 handleSubmit、handleClick
+
+# ── 目录结构规范 ──────────────────────────────────────────
+# 每个功能模块遵循以下结构：
+# src/
+# ├── pages/           # 页面组件（路由级别）
+# ├── components/      # 可复用组件
+# │   ├── common/      # 通用组件（跨业务）
+# │   └── business/    # 业务组件（单一业务域）
+# ├── hooks/           # 自定义 Hooks
+# ├── store/           # Zustand 状态管理
+# ├── services/        # API 请求层
+# ├── utils/           # 工具函数
+# ├── types/           # TypeScript 类型定义
+# └── constants/       # 常量定义
+
+# ── React 组件规范 ────────────────────────────────────────
+- 组件 Props 必须定义 TypeScript 接口，interface 优先于 type
+- Props 接口命名为 [ComponentName]Props
+- 必要的 Props 写清楚 JSDoc 注释说明用途
+- 默认导出组件，命名导出类型
+- 组件内部逻辑顺序：hooks → 派生状态 → 事件处理 → render
+- 超过 3 个 useState 考虑用 useReducer 或提取到 Zustand
+- 避免在 JSX 中写复杂逻辑，提取为变量或函数
+- 列表渲染必须有稳定的 key，禁止用 index 作为 key（除非列表不可变）
+
+# 示例组件结构：
+# interface UserCardProps {
+#   /** 用户 ID */
+#   userId: string
+#   /** 是否显示操作按钮 */
+#   showActions?: boolean
+#   /** 点击回调 */
+#   onClick?: (userId: string) => void
+# }
+# export default function UserCard({ userId, showActions = false, onClick }: UserCardProps) { ... }
+
+# ── 状态管理规范（Zustand）────────────────────────────────
+- 全局状态放 Zustand，组件内部状态用 useState
+- 每个业务域一个 store 文件，如 useUserStore、useOrderStore
+- store 中只存状态和 action，不写业务逻辑
+- 服务端数据状态优先用 React Query，不重复存入 Zustand
+- store 文件命名：use[Domain]Store.ts
+
+# ── 请求规范（React Query）────────────────────────────────
+- 所有接口请求封装在 services/ 目录，返回 Promise
+- 使用 React Query 管理服务端状态（加载、缓存、刷新）
+- Query key 使用数组格式并语义化，如 ['user', userId]
+- 错误处理统一在请求拦截器处理，组件层只处理业务逻辑错误
+- 接口类型定义放 types/api/ 目录，请求参数和响应都要有类型
+
+# ── 样式规范（Tailwind CSS）──────────────────────────────
+- 优先使用 Tailwind 工具类，禁止写内联 style（动态值除外）
+- 复杂样式组合提取为组件或用 cn() 工具函数组合
+- 响应式设计使用 Tailwind 断点：sm/md/lg/xl
+- To B 端配合 Ant Design，Tailwind 只做布局和间距补充
+- 禁止在 Tailwind 项目中混用 CSS Modules（保持一致）
+
+# ── TypeScript 规范 ───────────────────────────────────────
+- 开启严格模式：strict: true
+- 禁止使用 as 强制类型断言（确实需要时加注释说明原因）
+- 优先用接口（interface）定义对象类型，type 用于联合/工具类型
+- 泛型命名：T（通用）、TData（数据）、TError（错误）、TParams（参数）
+- 枚举用 const enum 或联合类型替代普通 enum
+- 所有公共函数参数和返回值必须有类型注解
+
+# ── To B 端特有规范（Ant Design Pro）────────────────────
+- 表格页面使用 ProTable，表单使用 ProForm
+- 页面布局使用 ProLayout，不自行实现导航结构
+- 弹窗/抽屉封装为独立组件，通过 ref 或 props 控制显隐
+- 权限控制使用统一的 usePermission Hook
+- 大数据列表必须开启虚拟滚动
+
+# ── To C 端特有规范（Taro / React Native）────────────────
+- Taro 组件优先用 @nutui/nutui-react-taro
+- 图片资源使用 CDN 链接，禁止本地大图
+- 所有可点击元素最小触摸区域 44×44px
+- 页面级组件做好骨架屏（Skeleton）处理
+- 网络请求做好 loading 和 error 状态展示
+
+# ── 性能规范 ──────────────────────────────────────────────
+- 路由级别组件使用 React.lazy + Suspense 懒加载
+- 大列表使用虚拟滚动（react-virtual）
+- 图片统一使用懒加载
+- 避免在渲染函数中创建对象/数组（用 useMemo/useCallback）
+- 只在确实有性能问题时用 memo，不提前优化
+
+# ── 测试规范 ──────────────────────────────────────────────
+- 工具函数和 Hooks 必须有单元测试（Vitest）
+- 核心业务流程有 E2E 测试（Playwright）
+- 测试文件放在 __tests__/ 或同级 *.test.ts
+- 测试描述使用中文，清晰描述测试场景
+
+# ── Git 提交规范 ──────────────────────────────────────────
+# 格式：<type>(<scope>): <subject>
+# type 枚举：
+#   feat     新功能
+#   fix      修复 Bug
+#   refactor 重构（不影响功能）
+#   style    样式调整
+#   docs     文档更新
+#   test     测试相关
+#   chore    构建/工具链/依赖更新
+#   perf     性能优化
+# 示例：feat(user): 新增用户头像上传功能
+#       fix(order): 修复订单金额计算精度问题
+
+# ── 禁止事项（AI 生成代码必须避免）──────────────────────
+- 禁止使用 any 类型
+- 禁止直接操作 DOM（React 项目中）
+- 禁止在组件外部修改 props
+- 禁止使用 index 作为列表 key（可变列表）
+- 禁止在 useEffect 中忽略依赖项警告（要么加入要么用 ref）
+- 禁止硬编码 API 地址，统一用环境变量
+- 禁止 console.log 遗留在生产代码中
+- 禁止空的 catch 块，必须有错误处理逻辑

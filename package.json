@@ -1,0 +1,24 @@
+{
+  "name": "my-company-frontend",
+  "private": true,
+  "scripts": {
+    "dev:admin": "turbo run dev --filter=admin",
+    "dev:saas": "turbo run dev --filter=saas",
+    "dev:h5": "turbo run dev --filter=h5",
+    "dev:miniprogram": "turbo run dev --filter=miniprogram",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "clean": "turbo run clean && rm -rf node_modules"
+  },
+  "devDependencies": {
+    "turbo": "latest",
+    "typescript": "^5.3.0",
+    "@types/node": "^20.0.0"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "pnpm": ">=8.0.0"
+  }
+}

@@ -1,0 +1,67 @@
+version: '1.0'
+name: 测试环境部署
+triggers:
+  push:
+    branches:
+      - staging
+
+environment:
+  variables:
+    - NODE_ENV: staging
+    - VITE_API_BASE_URL: ${STAGING_API_URL}
+
+stages:
+  - name: 安装 & 构建
+    steps:
+      - name: 安装 pnpm + 依赖
+        run: |
+          npm install -g pnpm@latest
+          pnpm install --frozen-lockfile
+
+      - name: 构建所有应用
+        run: pnpm build
+        env:
+          VITE_API_BASE_URL: ${STAGING_API_URL}
+          VITE_ENV: staging
+
+  - name: Docker 构建 & 推送
+    steps:
+      - name: 构建镜像
+        run: |
+          docker build -t registry.cn-hangzhou.aliyuncs.com/${REGISTRY_NAMESPACE}/fe-admin:staging-${BUILD_NUMBER} -f apps/admin/Dockerfile .
+          docker build -t registry.cn-hangzhou.aliyuncs.com/${REGISTRY_NAMESPACE}/fe-h5:staging-${BUILD_NUMBER} -f apps/h5/Dockerfile .
+
+      - name: 推送镜像
+        run: |
+          docker login registry.cn-hangzhou.aliyuncs.com -u ${REGISTRY_USER} -p ${REGISTRY_PASSWORD}
+          docker push registry.cn-hangzhou.aliyuncs.com/${REGISTRY_NAMESPACE}/fe-admin:staging-${BUILD_NUMBER}
+          docker push registry.cn-hangzhou.aliyuncs.com/${REGISTRY_NAMESPACE}/fe-h5:staging-${BUILD_NUMBER}
+
+  - name: 部署到测试环境
+    steps:
+      - name: 更新 K8s/ECS 服务
+        run: |
+          echo "部署到测试环境..."
+          # 方案A（ECS + nginx）：rsync dist 到服务器
+          # 方案B（K8s）：kubectl set image
+          # 方案C（OSS + CDN）：ossutil cp dist/ oss://bucket/staging/
+
+      - name: 清除 CDN 缓存
+        run: |
+          echo "刷新 CDN 缓存..."
+          # aliyun cdn RefreshObjectCaches --ObjectPath "https://staging.yoursite.com/"
+
+  - name: 冒烟测试
+    steps:
+      - name: 健康检查
+        run: |
+          sleep 30
+          curl -f https://staging.yoursite.com/health || exit 1
+
+notifications:
+  onSuccess:
+    - type: dingtalk
+      message: "✅ 测试环境部署成功\n地址：https://staging.yoursite.com\n构建号：${BUILD_NUMBER}"
+  onFailure:
+    - type: dingtalk
+      message: "❌ 测试环境部署失败\n构建号：${BUILD_NUMBER}\n请检查流水线日志"
